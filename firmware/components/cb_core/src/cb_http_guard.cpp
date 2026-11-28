@@ -108,8 +108,10 @@ bool request_origin_ok(const char *method, const char *origin, const char *sec_f
   }
   if (!own) return false;
   if (origin && *origin) {  // the Origin must be this very host
-    if (strncmp(origin, "http://", 7) != 0) return false;
-    const char *o = origin + 7;
+    // R29: the page comes over HTTPS in the home network, over HTTP only on the setup access point
+    size_t scheme = !strncmp(origin, "https://", 8) ? 8 : !strncmp(origin, "http://", 7) ? 7 : 0;
+    if (!scheme) return false;
+    const char *o = origin + scheme;
     size_t hl = strcspn(host, ":"), ol = strcspn(o, ":/");
     if (hl != ol) return false;
     for (size_t i = 0; i < hl; i++)

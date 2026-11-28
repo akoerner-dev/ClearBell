@@ -204,10 +204,10 @@ void cb_phones_register(httpd_handle_t s) {
   httpd_uri_t rem = {"/phone/remove", HTTP_POST, h_remove, nullptr};
   httpd_uri_t link = {"/phone/link", HTTP_POST, h_link, nullptr};
   httpd_uri_t test = {"/phone/test", HTTP_POST, h_test, nullptr};
-  httpd_register_uri_handler(s, &add);
-  httpd_register_uri_handler(s, &rem);
-  httpd_register_uri_handler(s, &link);
-  httpd_register_uri_handler(s, &test);
+  cb_web_register(s, &add);
+  cb_web_register(s, &rem);
+  cb_web_register(s, &link);
+  cb_web_register(s, &test);
 #else
   (void)s;
 #endif

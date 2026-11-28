@@ -321,7 +321,8 @@ firmware/
 │   ├── cb_update.*         Firmware-Update per Upload, Signatur, Versionsschutz, Probezeit, Rollback (10, 10d)
 │   ├── cb_pairing.*        Kopplung per Gerätecode, Wartung von innen, Pulslänge (10b)
 │   ├── cb_phones.*         Handys über die Webseite der eigenen Inneneinheit (10c, R27)
-│   ├── cb_status.*         Statusseite (HTTP, Digest-Anmeldung, Upload), Protokoll der Türöffnungen
+│   ├── cb_status.*         Statusseite (HTTPS 443 + HTTP 80, Digest-Anmeldung, Upload), Protokoll der Türöffnungen
+│   ├── cb_tls.*            eigener Schlüssel und Zertifikat für HTTPS, auf dem Chip erzeugt (R29)
 │   └── cb_status_page.h    das HTML der Statusseite (deutsch, ohne externe Dateien)
 ├── components/cb_core/     hardwareunabhängiger Kern, auf dem PC getestet
 │   ├── include/cb_protocol.h   Protokoll v2: Rahmenaufbau (Tabelle im Kopf der Datei)
@@ -354,7 +355,7 @@ firmware/
     ├── signatur.py         Herstellerschlüssel erzeugen, Images signieren, Besitzer-Kennung, Testvektor (10d)
     ├── geheim.py           Geheimnis-Scan vor jedem Commit (`scan`), Konsolen-Logs prüfen/schwärzen (`logs`)
     ├── dauertest.py        lautloser Dauertest aller Boards (nur lesend), CSV + Log
-    └── werk.py             Werksschritt: Firmware, Töne, Gerätecode, Etikett
+    └── werk.py             Werksschritt: Firmware, Töne, Gerätecode, Etikett mit Zertifikat-Fingerabdruck
 ```
 
 **Faustregel:** Alles, was ohne Hardware entschieden werden kann (Protokoll, Zustandsautomaten, Parser), gehört

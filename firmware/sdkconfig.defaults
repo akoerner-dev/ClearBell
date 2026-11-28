@@ -66,6 +66,12 @@ CONFIG_MBEDTLS_EXTERNAL_MEM_ALLOC=y
 # TLS only once the clock is set.
 CONFIG_MBEDTLS_HAVE_TIME_DATE=y
 
+# --- HTTPS on the unit (R29, VK-15): status page and maintenance over TLS with the unit's own certificate ---
+CONFIG_ESP_HTTPS_SERVER_ENABLE=y
+# Two web servers now (HTTPS 443 + HTTP 80, each 3 clients + listen + control socket = 10) next to the protocol,
+# mDNS/DNS, NTP and the push client: the default 10 sockets would run out.
+CONFIG_LWIP_MAX_SOCKETS=16
+
 # --- Door pulse end must not wait for flash operations (NVS writes, firmware upload): the gptimer interrupt
 #     that switches GPIO47 off runs from IRAM even while the flash cache is disabled (port step 10). ---
 CONFIG_GPTIMER_ISR_IRAM_SAFE=y

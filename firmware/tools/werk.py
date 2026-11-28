@@ -14,6 +14,9 @@ What it does, once per unit, over USB (this is the only step that needs a PC - t
   5. with --name and a development installation file: enters unit number and device code for that unit there
      (for the PC tools; a unit added later with `anlage-einheit` gets both from the factory register)
   6. checks that the firmware starts (console "info"); exit code 2 with a clear hint if the board needs replugging
+  7. reads the fingerprint of the HTTPS certificate the unit made on its first start (console "cert", R29) and puts
+     it on the label (small, an optional check for the buyer) and into the factory register. Units made before R29:
+     cb.py fingerabdruck <port> [--name AU-1]
 
 Afterwards the unit starts in setup mode with the access point "ClearBell-<number>" (docs/Produktreife.md).
 For development boards without a phone at hand: cb.py konsole <port> "setup-wifi <ssid> <pw> | setup-role eg | reboot".
@@ -68,8 +71,9 @@ def _font(name: str, size_mm: float):
         return ImageFont.load_default(_mm(size_mm))
 
 
-def etikett_bild(serial: str, unit: str, code: str):
-    """The label as a Pillow image at 600 dpi: QR (setup WiFi), name, unit type, unit number, the code as typed."""
+def etikett_bild(serial: str, unit: str, code: str, fp: str = ""):
+    """The label as a Pillow image at 600 dpi: QR (setup WiFi), name, unit type, unit number, the code as typed,
+    and - small, under the unit number - the certificate fingerprint (R29; an optional check for the buyer)."""
     import qrcode
     from PIL import Image, ImageDraw
 
@@ -82,22 +86,25 @@ def etikett_bild(serial: str, unit: str, code: str):
     x = _mm(20)
     d.text((x, _mm(2.0)), "ClearBell", font=_font("arialbd.ttf", 4.6), fill="black")
     d.text((x, _mm(7.6)), KIND[unit], font=_font("arial.ttf", 3.0), fill="black")
-    d.text((x, _mm(12.0)), serial, font=_font("consolab.ttf", 3.4), fill="black")
+    d.text((x, _mm(11.4)), serial, font=_font("consolab.ttf", 3.4), fill="black")
+    if fp:  # "A1 B2 C3 D4 E5 F6 07 18" - the first 8 bytes of the SHA-256, as the browsers show it
+        d.text((x, _mm(15.6)), fp, font=_font("consola.ttf", 2.0), fill="black")
     f = _font("consolab.ttf", 4.4)
     d.text(((w - d.textlength(code, font=f)) / 2, _mm(19.2)), code, font=f, fill="black")
     return img
 
 
-def etikett_schreiben(serial: str, unit: str, code: str) -> Path:
+def etikett_schreiben(serial: str, unit: str, code: str, fp: str = "") -> Path:
     """<serial>.txt (always) and <serial>.png in label size (if qrcode/Pillow are installed)."""
     labels = GEHEIM / "etiketten"
     labels.mkdir(parents=True, exist_ok=True)
     ssid = f"ClearBell-{serial}"
     txt = labels / f"{serial}.txt"
     txt.write_text(f"ClearBell {KIND[unit]}\nGerätenummer: {serial}\nGerätecode:   {code}\n"
-                   f"QR-Inhalt: {qr_text(ssid, code)}\n", encoding="utf-8")
+                   f"QR-Inhalt: {qr_text(ssid, code)}\n"
+                   + (f"Zertifikat (Fingerabdruck): {fp}\n" if fp else ""), encoding="utf-8")
     try:
-        etikett_bild(serial, unit, code).save(labels / f"{serial}.png", dpi=(DPI, DPI))
+        etikett_bild(serial, unit, code, fp).save(labels / f"{serial}.png", dpi=(DPI, DPI))
     except ImportError:
         print("label image skipped: pip install qrcode[pil]")
     return txt
@@ -125,10 +132,13 @@ def etiketten(serials: list[str], start: int = 1, rahmen: bool = False) -> int:
     d = ImageDraw.Draw(page)
     for i, serial in enumerate(serials):
         e = reg[serial]
-        etikett_schreiben(serial, e["typ"], e["geraetecode"])
+        fp = e.get("fingerabdruck", "")
+        if not fp:
+            print(f"note: {serial} has no certificate fingerprint yet - label without it (cb.py fingerabdruck <port>)")
+        etikett_schreiben(serial, e["typ"], e["geraetecode"], fp)
         f = start - 1 + i
         x, y = _mm(g["left"] + (f % g["cols"]) * g["dx"]), _mm(g["top"] + (f // g["cols"]) * g["dy"])
-        page.paste(etikett_bild(serial, e["typ"], e["geraetecode"]), (x, y))
+        page.paste(etikett_bild(serial, e["typ"], e["geraetecode"], fp), (x, y))
     if rahmen:
         for f in range(fields):
             x, y = _mm(g["left"] + (f % g["cols"]) * g["dx"]), _mm(g["top"] + (f // g["cols"]) * g["dy"])
@@ -182,7 +192,66 @@ def werk(unit: str, port: str, name: str | None, idf_python: Path, idf_path: Pat
     print(f"factory step done: label {txt} (device code not shown here); print: cb.py etiketten {serial}")
     if name:
         anlage_nachtragen(name, serial, code)
-    return 0 if check_start(port, idf_python) else 2
+    if not check_start(port, idf_python):
+        return 2
+    return 0 if fingerabdruck(port, name, serial) == 0 else 3
+
+
+def _ask(port: str, command: str, marker: bytes, seconds: float = 8) -> str:
+    """Sends one console command and reads until marker (or seconds) - opening the port does not reset the board."""
+    import time
+
+    import serial  # pyserial
+
+    s = serial.Serial()
+    s.port, s.baudrate, s.timeout = port, 115200, 0.3
+    s.dtr = s.rts = False
+    s.open()
+    try:
+        s.write(f"\n{command}\n".encode())
+        buf, stop = b"", time.time() + seconds
+        while time.time() < stop and marker not in buf:
+            buf += s.read(4096)
+        buf += s.read(4096)  # the rest of the last line
+        return buf.decode("utf-8", "replace")
+    finally:
+        s.close()
+
+
+def fingerabdruck(port: str, name: str | None = None, serial: str | None = None) -> int:
+    """R29: reads the certificate fingerprint over the console ("cert"), stores it in the factory register (label)
+    and - for a development unit with --name - in the installation file, where the PC tools check it on every
+    HTTPS connection. Rewrites the label files; the print sheet comes from `cb.py etiketten`."""
+    text = _ask(port, "cert", b"cert: sha256 ")
+    short = re.search(r"cert: fingerprint ((?:[0-9A-F]{2} ){7}[0-9A-F]{2})", text)
+    full = re.search(r"cert: sha256 ((?:[0-9A-F]{2}:){31}[0-9A-F]{2})", text)
+    host = re.search(r"cert: clearbell-([0-9a-f]{6})\.local", text)
+    if not (short and full and host):
+        print("no certificate fingerprint on the console (firmware before R29, or 'cert: NONE') - nothing stored")
+        return 1
+    if serial and host.group(1) != serial:
+        print(f"the unit on {port} is {host.group(1)}, not {serial} - nothing stored")
+        return 1
+    serial = host.group(1)
+    reg_path = GEHEIM / "werk_geraete.json"
+    reg = json.loads(reg_path.read_text(encoding="utf-8")) if reg_path.exists() else {}
+    if serial in reg:
+        reg[serial]["fingerabdruck"], reg[serial]["zertifikat_sha256"] = short.group(1), full.group(1)
+        reg_path.write_text(json.dumps(reg, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        etikett_schreiben(serial, reg[serial]["typ"], reg[serial]["geraetecode"], short.group(1))
+        print(f"{serial}: fingerprint {short.group(1)} on the label - print: cb.py etiketten {serial}")
+    else:
+        print(f"{serial} is not in the factory register - fingerprint {short.group(1)} only for the installation file")
+    if name and prov.ANLAGE.exists():
+        data = prov._load()
+        u = data["einheiten"].get(name)
+        if u is None:
+            print(f"{name} is not in the installation file")
+        else:
+            u["zertifikat_sha256"] = full.group(1)
+            prov._save(data)
+            print(f"installation file: {name} - the PC tools now check this certificate")
+    return 0
 
 
 def anlage_nachtragen(name: str, serial: str, code: str) -> None:

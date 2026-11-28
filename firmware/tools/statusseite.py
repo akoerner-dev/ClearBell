@@ -10,9 +10,16 @@ Every command takes --ip <address> if the .local name does not resolve (the IP i
 
 Login: user "clearbell", password = the unit's device password from the installation file (never in the
 repository). HTTP Digest (Python's urllib does it out of the box), so the password does not cross the WiFi.
+
+HTTPS (R29): the units have their own self-signed certificate. The tools do not trust any CA for it - they compare
+the certificate's SHA-256 with "zertifikat_sha256" of the unit in the installation file (written by
+`cb.py fingerabdruck <port> --name <unit>`). Without a stored value the first connection stores it (and says so).
 """
 
+import hashlib
+import http.client
 import json
+import ssl
 import sys
 import urllib.error
 import urllib.request
@@ -44,10 +51,50 @@ class _DigestOnce(urllib.request.HTTPDigestAuthHandler):
         return super().http_error_401(req, fp, code, msg, headers)
 
 
+_PIN_UNIT: dict[str, str] = {}  # base URL -> unit name, filled by _base(): whose certificate to expect
+
+
+def _check_pin(unit: str, der: bytes) -> None:
+    """R29: the certificate must be the one recorded for this unit (no CA, no hostname check - only this pin)."""
+    got = ":".join(f"{b:02X}" for b in hashlib.sha256(der).digest())
+    data = prov._load()
+    u = data["einheiten"][unit]
+    want = u.get("zertifikat_sha256")
+    if want is None:
+        u["zertifikat_sha256"] = got
+        prov._save(data)
+        print(f"{unit}: first HTTPS contact - certificate {got[:23].replace(':', ' ')} stored in the installation file "
+              f"(check against the label / console 'cert')")
+        return
+    if want.upper() != got:
+        raise ssl.SSLError(f"{unit}: certificate {got[:23]} does NOT match the stored {want[:23]} - someone in "
+                           f"between, or the unit made a new one (then: cb.py fingerabdruck <port> --name {unit})")
+
+
+def _pinned_handler(unit: str) -> urllib.request.HTTPSHandler:
+    ctx = ssl.create_default_context()
+    ctx.check_hostname = False
+    ctx.verify_mode = ssl.CERT_NONE  # self-signed: the pin below is the check
+
+    class Pinned(http.client.HTTPSConnection):
+        def connect(self):
+            super().connect()
+            _check_pin(unit, self.sock.getpeercert(binary_form=True))
+
+    class Handler(urllib.request.HTTPSHandler):
+        def https_open(self, req):
+            return self.do_open(Pinned, req, context=ctx)
+
+    return Handler(context=ctx)
+
+
 def _opener(base: str, password: str) -> urllib.request.OpenerDirector:
     mgr = urllib.request.HTTPPasswordMgrWithDefaultRealm()
     mgr.add_password(None, base, USER, password)
-    op = urllib.request.build_opener(_DigestOnce(mgr))
+    handlers = [_DigestOnce(mgr)]
+    if base.startswith("https://"):
+        handlers.append(_pinned_handler(_PIN_UNIT[base]))
+    op = urllib.request.build_opener(*handlers)
     op.addheaders.append(("X-ClearBell", "1"))  # writing requests need it (cross-site protection, RV-39)
     return op
 
@@ -81,7 +128,9 @@ def _password(u: dict) -> str:
 
 def _base(name: str, ip: str | None) -> tuple[str, str]:
     u = _unit(name)
-    return f"http://{ip or _host(u)}", _password(u)
+    base = f"https://{ip or _host(u)}"  # R29; port 80 answers reading requests only with a redirect
+    _PIN_UNIT[base] = name
+    return base, _password(u)
 
 
 def fetch_status(name: str, ip: str | None = None) -> dict:
@@ -168,5 +217,5 @@ def update(name: str, image: str, ip: str | None, older: bool = False) -> int:
 def passwort(name: str) -> int:
     u = _unit(name)
     own = f"  (own password: {u['webpasswort']})" if u.get("webpasswort") else ""
-    print(f"{name}: http://{_host(u)}/  user {USER}  label password {u['geraetepasswort']}{own}")
+    print(f"{name}: https://{_host(u)}/  user {USER}  label password {u['geraetepasswort']}{own}")
     return 0

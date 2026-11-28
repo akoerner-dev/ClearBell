@@ -130,6 +130,10 @@ TEST(origin_check_allows_own_page_and_tools) {
   CHECK(request_origin_ok("POST", nullptr, "none", "1", "CLEARBELL-A1B2C3.LOCAL", ser, ip, false));  // case
   CHECK(request_origin_ok("POST", nullptr, nullptr, "1", "clearbell-a1b2c3.fritz.box", ser, ip, false));  // router DNS
   CHECK(request_origin_ok("POST", "http://192.168.4.1", "same-origin", "1", "192.168.4.1", ser, ip, true));  // setup AP
+  // R29: the page comes over HTTPS in the home network
+  CHECK(request_origin_ok("POST", "https://clearbell-a1b2c3.local", "same-origin", "1", "clearbell-a1b2c3.local", ser,
+                          ip, false));
+  CHECK(request_origin_ok("PUT", "https://192.168.10.20", "same-origin", "1", "192.168.10.20", ser, ip, false));
 }
 
 TEST(origin_check_refuses_cross_site_requests) {
@@ -141,4 +145,9 @@ TEST(origin_check_refuses_cross_site_requests) {
   CHECK(!request_origin_ok("POST", nullptr, nullptr, "1", "evil.example", ser, ip, false));  // DNS rebinding
   CHECK(!request_origin_ok("POST", nullptr, nullptr, "1", "192.168.4.1", ser, ip, false));  // AP address only via AP
   CHECK(!request_origin_ok("DELETE", nullptr, nullptr, "0", "192.168.10.20", ser, ip, false));
+  CHECK(!request_origin_ok("POST", "https://evil.example", nullptr, "1", "clearbell-a1b2c3.local", ser, ip, false));
+  CHECK(!request_origin_ok("POST", "ftp://clearbell-a1b2c3.local", nullptr, "1", "clearbell-a1b2c3.local", ser, ip,
+                           false));
+  CHECK(!request_origin_ok("POST", "httpss://clearbell-a1b2c3.local", nullptr, "1", "clearbell-a1b2c3.local", ser, ip,
+                           false));
 }

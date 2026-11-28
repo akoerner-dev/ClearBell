@@ -5,6 +5,7 @@
 #include <LittleFS.h>
 #include <Preferences.h>
 #include <esp_http_server.h>
+#include <esp_https_server.h>
 #include <esp_timer.h>
 #include <lwip/sockets.h>
 
@@ -29,6 +30,7 @@
 #include "cb_remote.h"
 #include "cb_status_page.h"
 #include "cb_system.h"
+#include "cb_tls.h"
 #include "cb_touch.h"
 #include "cb_update.h"
 #include "cb_setup.h"
@@ -176,7 +178,8 @@ void build_snapshot() {
 }
 
 // ---- Web server --------------------------------------------------------------------------------------------
-httpd_handle_t server = nullptr;
+httpd_handle_t server = nullptr;      // plain HTTP, port 80
+httpd_handle_t tls_server = nullptr;  // HTTPS, port 443 (R29)
 cb::DigestAuth auth;
 char www_auth[200];  // must outlive httpd_resp_send
 uint32_t req_count = 0, upload_ok = 0, upload_failed = 0;
@@ -525,6 +528,8 @@ void cmd_web_pass(const char *args) {
   cb_log("web-pass: %s", *pw ? "own password set" : "back to the label password");
 }
 
+void register_handlers(httpd_handle_t s);
+
 void start_server() {
   // Per-boot secret for the login nonces: a reboot makes every old nonce worthless.
   uint8_t secret[32];
@@ -544,36 +549,61 @@ void start_server() {
   cfg.send_wait_timeout = 10;
   cfg.uri_match_fn = httpd_uri_match_wildcard;
   cfg.max_uri_handlers = 24;   // outdoor 16, indoor 17 registered (08.11.2026)
+
+  // R29: HTTPS on 443 with the unit's own certificate (cb_tls); the plain server on 80 stays for the setup access
+  // point, the pairing offer and as a redirect. Without a certificate the plain server serves everything as before.
+  if (cb_tls_ready()) {
+    httpd_ssl_config_t sc = HTTPD_SSL_CONFIG_DEFAULT();
+    sc.httpd = cfg;
+    sc.httpd.stack_size = 10240;  // the TLS handshake runs in the server task
+    sc.httpd.ctrl_port = cfg.ctrl_port + 1;
+    sc.servercert = cb_tls_cert_der(&sc.servercert_len);
+    sc.prvtkey_pem = cb_tls_key_der(&sc.prvtkey_len);  // DER is fine, the name is historical
+    sc.session_tickets = true;  // a browser reconnecting saves the full handshake
+    uint32_t t0 = millis();
+    if (httpd_ssl_start(&tls_server, &sc) != ESP_OK) {
+      tls_server = nullptr;
+      cb_log("status: HTTPS server NOT started - page over HTTP only");
+    } else {
+      cb_log("status: HTTPS server on port 443 (%lu ms)", (unsigned long)(millis() - t0));
+    }
+  }
   if (httpd_start(&server, &cfg) != ESP_OK) {
     cb_log("status: web server NOT started");
     server = nullptr;
-    return;
   }
+  cb_web_set_plain_server(server, tls_server != nullptr);
+  if (tls_server) register_handlers(tls_server);
+  if (server) register_handlers(server);
+  cb_log("status: web server %s, user '%s', realm '%s'",
+         tls_server ? "HTTPS 443 + HTTP 80 (setup access point, pairing, redirect)" : "HTTP 80 only", kUser, realm);
+}
+
+void register_handlers(httpd_handle_t s) {
   httpd_uri_t page = {"/", HTTP_GET, h_page, nullptr};
   httpd_uri_t status = {"/status.json", HTTP_GET, h_status, nullptr};
   httpd_uri_t upload = {"/ton/*", HTTP_PUT, h_upload, nullptr};
   httpd_uri_t update = {"/update", HTTP_PUT, h_update, nullptr};
   httpd_uri_t settings = {"/settings", HTTP_POST, h_settings, nullptr};
-  httpd_register_uri_handler(server, &page);
-  httpd_register_uri_handler(server, &settings);
+  cb_web_register(s, &page);
+  cb_web_register(s, &settings);
   httpd_uri_t pwn = {"/settings/pw-nonce", HTTP_GET, h_pw_nonce, nullptr};
   httpd_uri_t pwc = {"/settings/password", HTTP_POST, h_password, nullptr};
-  httpd_register_uri_handler(server, &pwn);
-  httpd_register_uri_handler(server, &pwc);
-  httpd_register_uri_handler(server, &status);
-  httpd_register_uri_handler(server, &upload);
-  httpd_register_uri_handler(server, &update);
-  cb_setup_register(server);
-  cb_pairing_register(server);
-  cb_phones_register(server);
-  cb_setup_register_catchall(server);  // last: matches everything else (captive portal)
-  cb_log("status: web server on port 80, user '%s', realm '%s'", kUser, realm);
+  cb_web_register(s, &pwn);
+  cb_web_register(s, &pwc);
+  cb_web_register(s, &status);
+  cb_web_register(s, &upload);
+  cb_web_register(s, &update);
+  cb_setup_register(s);
+  cb_pairing_register(s);
+  cb_phones_register(s);
+  cb_setup_register_catchall(s);  // last: matches everything else (captive portal)
 }
 
 void cmd_web(const char *) {
-  cb_log("web: %s, requests %lu, logins ok %lu, wrong %lu, locks %lu, uploads ok %lu / refused %lu, "
+  cb_log("web: HTTP %s, HTTPS %s, requests %lu, logins ok %lu, wrong %lu, locks %lu, uploads ok %lu / refused %lu, "
          "slowest snapshot %lu ms (%u of %u B)",
-         server ? "running" : "NOT running", (unsigned long)req_count, (unsigned long)auth.ok_count(),
+         server ? "running" : "NOT running", tls_server ? "running" : "NOT running", (unsigned long)req_count, (unsigned long)auth.ok_count(),
          (unsigned long)auth.fail_count(), (unsigned long)auth.lock_count(), (unsigned long)upload_ok,
          (unsigned long)upload_failed, (unsigned long)snap_ms_max, (unsigned)snap_len, (unsigned)sizeof snap_buf);
 }
@@ -588,7 +618,10 @@ void cb_status_begin() {
   cb_console_add("web", "status page: server state and login counters", cmd_web);
   cb_console_add("web-pass", "web-pass <new> | label - own status-page password", cmd_web_pass);
   // Runs also while not set up: it serves the setup page over the access point (cb_setup).
-  if (cb_prov().factory_ok) start_server();
+  if (cb_prov().factory_ok) {
+    cb_tls_begin();  // R29: own key and certificate, made on the chip the first time
+    start_server();
+  }
   else cb_log("status: no device code (factory step missing) - web server off");
 }
 

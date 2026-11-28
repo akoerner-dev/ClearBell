@@ -5,6 +5,18 @@ Versionen nach SemVer; `version.txt` ist die Quelle. Solange die Portierung läu
 
 ## 0.2.0-dev (in Arbeit)
 
+### HTTPS auf dem Gerät (28.11.2026, R29)
+
+- **Status- und Wartungsseite über HTTPS:** Jede Einheit erzeugt beim ersten Start ihr eigenes Schlüsselpaar und
+  Zertifikat (ECDSA P-256, `clearbell-<Gerätenummer>.local`); der Schlüssel verlässt den Chip nie und liegt im
+  verschlüsselten Speicher, der Werksreset behält ihn. Beim ersten Aufruf je Browser kommt einmal eine Warnung; die
+  Einrichtungsseite erklärt vorher, was zu tippen ist.
+- **HTTP nur noch, wo nötig:** im Einrichtungs-WLAN (Captive Portal) und für das versiegelte Kopplungsangebot der
+  Außeneinheit. Aus dem Heimnetz leitet HTTP lesende Aufrufe auf HTTPS um und lehnt schreibende ab.
+- **Fingerabdruck:** 16 Zeichen klein auf dem Etikett und auf der Statusseite (System) – freiwillig zum Vergleichen.
+  Konsole `cert`; `cb.py fingerabdruck <port>` trägt ihn für bestehende Einheiten nach.
+- **PC-Werkzeuge** sprechen HTTPS und prüfen den Fingerabdruck aus der Anlagendatei.
+
 ### Sammeltermin Teil 4 (27.11.2026, FW-B-37)
 
 - **Kopplungsliste (FW-B-37):** Eine gekoppelte Einheit, die nicht antwortet, steht jetzt gelb als „gekoppelt, nicht

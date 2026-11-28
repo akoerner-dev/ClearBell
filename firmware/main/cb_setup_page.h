@@ -63,7 +63,7 @@ async function info(){const i=await (await fetch('/setup/info',{cache:'no-store'
   if(i.role_key){const r=document.querySelector('input[name=role][value='+i.role_key+']');if(r)r.checked=true;$('fname').value=i.flat_name}
   if(i.configured){const s=$('state');s.hidden=false;s.replaceChildren();const w=el('div','state');const ico=el('span','i');
     ico.style.background=i.wifi_up?'var(--ok-soft)':'var(--bad-soft)';ico.style.color=i.wifi_up?'var(--ok)':'var(--bad)';ico.append(ic(i.wifi_up?'ok':'warn'));
-    const t=el('div');t.append(el('b','','Eingerichtet'),el('div','mute','WLAN „'+i.ssid+'“'+(i.key_label?' · '+(i.flat_name||i.key_label)+' ('+i.key_label+')':'')+(i.wifi_up?' · verbunden, erreichbar unter http://'+i.hostname:' · zurzeit NICHT verbunden')));
+    const t=el('div');t.append(el('b','','Eingerichtet'),el('div','mute','WLAN „'+i.ssid+'“'+(i.key_label?' · '+(i.flat_name||i.key_label)+' ('+i.key_label+')':'')+(i.wifi_up?' · verbunden, erreichbar unter https://'+i.hostname:' · zurzeit NICHT verbunden')));
     w.append(ico,t);s.append(w);$('ssid').value=i.ssid}
   if(!i.may_role){for(const r of document.querySelectorAll('input[name=role]'))r.disabled=true;$('fname').disabled=true}
   if(!i.may_reset)$('reset').disabled=true;
@@ -80,16 +80,18 @@ $('scanb').onclick=async()=>{const sb=$('scanb');sb.disabled=true;sb.lastChild.t
 // SW-Entscheid_Adresse_in_Erfolgsmeldung: over the access point the unit TRIES the WiFi first and reports wrong password /
 // not found / the real address. While it connects, the access point changes to the router's channel - the phone loses
 // it for a few seconds, so failed requests are simply repeated (up to 90 s).
+// R29: the first visit over HTTPS shows a browser warning - say so before it surprises anyone (in plain words).
+const WARN=' Beim ersten Öffnen zeigt der Browser eine Warnung („Verbindung nicht privat“). Das ist bei ClearBell normal: auf „Erweitert“ und dann auf „Weiter zu …“ tippen. Danach fragt dieser Browser nicht mehr.';
 function result(msg,cls,url,url2){const o=$('out');o.className=cls;o.replaceChildren(el('span','',msg));
   for(const [k,u] of [['Adresse: ',url],['Name: ',url2]])if(u){const a=el('a','',u);a.href=u;o.append(el('br'),el('b','',k),a)}}
 async function follow(){const t0=Date.now();
   while(Date.now()-t0<90000){await new Promise(r=>setTimeout(r,1500));
     try{const r=await (await fetch('/setup/result',{cache:'no-store'})).json();
       if(r.state==='running'){result(r.message+' ('+Math.round((Date.now()-t0)/1000)+' s)','mute');continue}
-      if(r.state==='connected'){result(r.message,'ok',r.url,r.url2);return}
+      if(r.state==='connected'){result(r.message,'ok',r.url,r.url2);$('out').append(el('p','mute',WARN));return}
       result(r.message,'bad');$('save').disabled=false;return}
     catch(e){result('Verbindung zur Einheit kurz weg (sie wechselt den Funkkanal) – frage weiter nach …','mute')}}
-  result('Keine Antwort mehr von der Einheit. Wenn das Handy inzwischen im Heim-WLAN ist: http://clearbell-'+serial+'.local versuchen.','bad');$('save').disabled=false}
+  result('Keine Antwort mehr von der Einheit. Wenn das Handy inzwischen im Heim-WLAN ist: https://clearbell-'+serial+'.local versuchen.'+WARN,'bad');$('save').disabled=false}
 $('save').onclick=async()=>{const role=document.querySelector('input[name=role]:checked');$('save').disabled=true;
   const r=await post('/setup/save',{ssid:$('ssid').value,pass:$('pass').value,role:role?role.value:'',name:$('fname').value});
   $('out').textContent=r.message;$('out').className=r.ok?'ok':'bad';

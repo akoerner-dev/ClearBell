@@ -324,17 +324,17 @@ void cb_pairing_register(httpd_handle_t s) {
   httpd_uri_t start = {"/pair/start", HTTP_POST, h_pair_start, nullptr};
   httpd_uri_t remove = {"/pair/remove", HTTP_POST, h_pair_remove, nullptr};
   httpd_uri_t pulse = {"/door/pulse", HTTP_POST, h_pulse, nullptr};
-  httpd_register_uri_handler(s, &list);
-  httpd_register_uri_handler(s, &start);
-  httpd_register_uri_handler(s, &remove);
-  httpd_register_uri_handler(s, &pulse);
+  cb_web_register(s, &list);
+  cb_web_register(s, &start);
+  cb_web_register(s, &remove);
+  cb_web_register(s, &pulse);
 #else
   httpd_uri_t accept = {"/pair", HTTP_POST, h_pair_accept, nullptr};
   httpd_uri_t maint = {"/outdoor-maint", HTTP_POST, h_outdoor_maint, nullptr};
   httpd_uri_t name = {"/flat/name", HTTP_POST, h_flat_name, nullptr};
-  httpd_register_uri_handler(s, &accept);
-  httpd_register_uri_handler(s, &maint);
-  httpd_register_uri_handler(s, &name);
+  cb_web_register(s, &accept);
+  cb_web_register(s, &maint);
+  cb_web_register(s, &name);
 #endif
 }
 

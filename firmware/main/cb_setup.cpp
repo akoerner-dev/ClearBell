@@ -339,9 +339,9 @@ esp_err_t h_save(httpd_req_t *req) {
   }
   if (!cb_prov_set_wifi(ssid, pass)) return reply(req, "500 Internal Server Error", false, "Speichern fehlgeschlagen");
   cb_log("setup: WiFi '%s' saved over the setup page - rebooting", ssid);
-  char msg[160];
+  char msg[200];
   snprintf(msg, sizeof msg, "Gespeichert. Die Einheit startet neu und verbindet sich mit „%s“. Danach: "
-           "http://clearbell-%s.local", ssid, cb_prov().serial);
+           "https://clearbell-%s.local", ssid, cb_prov().serial);
   cb_setup_reboot_in(3000);
   return reply(req, "200 OK", true, msg);
 }
@@ -365,8 +365,8 @@ esp_err_t h_result(httpd_req_t *req) {
       state = "connected";
       // The address is the one the router gave during the trial; after the restart most routers give the same one
       // again, but not all - so the name (mDNS, independent of the address) comes as a second link
-      snprintf(url, sizeof url, "http://%s", trial_ip);
-      snprintf(url2, sizeof url2, "http://clearbell-%s.local", cb_prov().serial);
+      snprintf(url, sizeof url, "https://%s", trial_ip);  // R29: the home network page is HTTPS
+      snprintf(url2, sizeof url2, "https://clearbell-%s.local", cb_prov().serial);
       snprintf(m, sizeof m, "Verbunden mit „%s“. Die Einheit startet in %lu s neu. Danach das Handy wieder ins "
                "Heim-WLAN wechseln und die Adresse öffnen; falls sie nicht geht, den Namen darunter.", ssid,
                (unsigned long)(cb::kWifiTrialRebootMs / 1000));
@@ -526,16 +526,16 @@ void cb_setup_register(httpd_handle_t s) {
   httpd_uri_t save = {"/setup/save", HTTP_POST, h_save, nullptr};
   httpd_uri_t reset = {"/setup/reset", HTTP_POST, h_reset, nullptr};
   httpd_uri_t result = {"/setup/result", HTTP_GET, h_result, nullptr};
-  httpd_register_uri_handler(s, &result);
-  httpd_register_uri_handler(s, &info);
-  httpd_register_uri_handler(s, &scan);
-  httpd_register_uri_handler(s, &save);
-  httpd_register_uri_handler(s, &reset);
+  cb_web_register(s, &result);
+  cb_web_register(s, &info);
+  cb_web_register(s, &scan);
+  cb_web_register(s, &save);
+  cb_web_register(s, &reset);
 }
 
 void cb_setup_register_catchall(httpd_handle_t s) {
   httpd_uri_t any = {"/*", HTTP_GET, h_catchall, nullptr};
-  httpd_register_uri_handler(s, &any);
+  cb_web_register(s, &any);
 }
 
 bool cb_setup_from_ap(httpd_req_t *req) {

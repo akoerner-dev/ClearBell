@@ -53,6 +53,12 @@ bzw. `COM4`. Nach dem Termin die Ergebnisse in die jeweilige Zeile unten eintrag
 | ~~FW-B-32+33_Entkoppeln~~ | ✓ 27.11. mit dem Meister (Abschnitt „Sammeltermin Teil 4“ unten) | – | – |
 | ~~FW-B-34_Handy_Bestaetigung~~ | ✓ 27.11. mit dem Meister (Abschnitt „Sammeltermin Teil 4“ unten) | – | – |
 | ~~FW-B-34_Abschied_Werksreset~~ | ✓ 27.11. mit dem Meister (Abschnitt „Sammeltermin Teil 4“ unten) | – | – |
+| R29.G1_Zertifikat | alle drei | **nach dem 24-h-Lauf** (ab 29.11. 05:40) flashen; `cert` je Board; `cb.py fingerabdruck COM4 --name AU-1` (ebenso IN-1/COM3, IN-2/COM5); Dauer der Schlüsselerzeugung aus dem Log (`tls: key and certificate made … ms`) | je ein Fingerabdruck, Log „storage encrypted“, Erzeugung < 2 s; zweiter Start: „made earlier“, gleicher Fingerabdruck; Werksreset (IN-2) behält ihn |
+| R29.G2_Browser | IN-2 + Handy (Chrome) | `https://clearbell-<Nr>.local` am Handy: Warnung → „Erweitert“ → „Weiter“; Fingerabdruck im Zertifikat-Fenster des Browsers gegen Statusseite/Etikett; Seite durchklicken (Wartung, Ton, Handy-Test); `http://<IP>/` → Weiterleitung | Warnung einmal je Browser, danach nicht mehr; Fingerabdruck gleich (**nicht** am TOWER prüfen: Avast ersetzt das Zertifikat, siehe Abschnitt R29 unten); Aufbau ≲ 1 s; alles wie unter HTTP |
+| R29.G3_Klartext_gesperrt | AU-1 + TOWER | PC: `POST http://<IP>/settings` mit Anmeldung, `GET http://<IP>/status.json` | POST → 403 „Bitte die Seite mit https:// öffnen“, GET → 302 auf `https://` |
+| R29.G4_Einrichtungs-WLAN | IN-2 + Handy | Einrichtung (Taster 2 × 5 s), Handy per QR ins Einrichtungs-WLAN; Captive Portal; `192.168.4.1` in Chrome **ohne** `http://` tippen | Seite über HTTP wie bisher; Erfolgsmeldung mit `https://`-Links und dem Hinweis zur Warnung; notieren, ob Chrome schnell auf HTTP zurückfällt (dann Merkliste A-3 kürzen) |
+| R29.G5_Kopplung | AU-1 + IN-2 | Taster-Wartung AU-1, „Inneneinheiten suchen“, OG neu koppeln (Gerätecode) | Kopplung über `POST http://…/pair` unverändert, „EG ok, OG ok“ |
+| R29.G6_PC-Werkzeuge | IN-1 | `cb.py status IN-1` (nach R29.G1, Fingerabdruck in der Anlagendatei) | Status kommt über HTTPS; mit aktivem Avast-Webschutz: klare Meldung „certificate … does NOT match“ statt stiller Annahme |
 
 **Reihenfolge (Meister 10.11.2026):** zuerst diese Handprüfungen; der 72-h-Test läuft ganz zum Schluss mit beiden
 Einheiten im Gehäuse.
@@ -179,6 +185,30 @@ Wünsche und Entscheidungen des Meisters (22.11.2026):
   falsch → „Falsche Anmeldedaten“, Formular bleibt, neuer Versuch; WLAN nicht gefunden → eigene Meldung (Unterscheidung
   ausdrücklich so gewollt); Verbindung klappt → Link auf die Adresse und Hinweis, dass die Einheit neu startet.
   Umsetzungsidee: AP und STA parallel, AP wechselt dabei auf den Kanal des Routers. Wortlaut am Gerät abstimmen.
+
+### R29 HTTPS auf dem Gerät – Umsetzung (28.11.2026, TOWER, selbst; Gerätetests nach dem 24-h-Lauf)
+
+Entscheidung R29 (14.11.2026) umgesetzt. Meister 28.11.2026: Fingerabdruck **16 Zeichen** auf dem Etikett, „aber pass
+bitte auch auf, dass es benutzerfreundlich bleibt“ – die Prüfung ist freiwillig, der Normalweg kommt ohne sie aus.
+„Handy hinzufügen“ bekommt **keinen** zusätzlichen Tastendruck (die Taster-Wartung der Inneneinheit ist schon der
+Anwesenheitsnachweis; vom Meister offen gelassen, im Sinne der Bedienbarkeit so gewählt – Einspruch jederzeit möglich).
+
+| Zeile | Was | Wie | Ergebnis |
+|---|---|---|---|
+| R29.1_Schluessel_auf_dem_Chip | Neu `main/cb_tls.*`: ECDSA-P-256-Schlüssel und selbst signiertes Zertifikat (CN/SAN `clearbell-<Nr>.local`, gültig 2026-01-01 … 2099-12-31, keine Uhr nötig) entstehen beim **ersten Start** auf dem Chip, nicht am PC wie in R29 zuerst beschrieben – der private Schlüssel verlässt den Chip nie (wie HB-E1). Ablage NVS `cb_tls` (Stufe B verschlüsselt, vom Werksreset behalten). Beim Start Prüfung: Schlüssel passt zum Zertifikat, CN nennt diese Einheit, sonst neu (Logzeile „fingerprint on the label no longer fits“). Konsole `cert`: Fingerabdruck kurz/voll, nie der Schlüssel | Code | gebaut, Gerät offen (R29.G1) |
+| R29.2_Zwei_Server | HTTPS (`esp_https_server`) auf 443 mit allen Seiten; HTTP auf 80 nur noch: alles aus dem Einrichtungs-WLAN, `POST /pair` (Kopplungsangebot, schon für sich versiegelt), lesende Anfragen aus dem Heimnetz → 302 auf `https://` (Host aus dem Header nur, wenn er ein schlichter Name/IPv4 ist, sonst die eigene Adresse), schreibende → 403 mit Hinweis. Regel in `cb_tls_logic` (PC-getestet). Alle Handler laufen über `cb_web_register()` mit einem Tor, das sie **über beide Server hinweg serialisiert** (Anmeldezähler, Schnappschuss, Wächter waren für eine einzige Server-Task gebaut). Ohne Zertifikat läuft wie bisher alles über HTTP. `LWIP_MAX_SOCKETS` 10 → 16 (zwei Server à 5 Sockets) | Code | gebaut, Gerät offen (R29.G2–G5) |
+| R29.3_Ursprung_https | `request_origin_ok` (RV-39) nahm nur `Origin: http://…` an – unter HTTPS wäre jede schreibende Anfrage der eigenen Seite abgelehnt worden. Jetzt `http://` oder `https://`, Host wie bisher | PC-Tests | ✓ |
+| R29.4_Seiten | Einrichtung: Erfolgsmeldung und Hinweise mit `https://`, darunter in einfachen Worten „Beim ersten Öffnen zeigt der Browser eine Warnung … auf „Erweitert“ und dann auf „Weiter zu …“ tippen“; Statusseite, Bereich System: „Zertifikat (Fingerabdruck)“ | Vorschau ohne Board (Einrichtung mit nachgebildeten Antworten bis „Verbunden“; Statusseite lädt ohne Skriptfehler) | ✓ – dabei einen eigenen Syntaxfehler im Hinweistext gefunden und behoben |
+| R29.5_Werk_und_Etikett | `cb.py werk` liest nach dem Start den Fingerabdruck (`cert`) und druckt ihn klein unter die Gerätenummer (Consolas 2 mm, 25,3 mm breit, rechts 3 mm Rand); Werksregister `fingerabdruck`/`zertifikat_sha256`. Neu `cb.py fingerabdruck <port> [--name <Einheit>]` für bestehende Einheiten | Etikett-Vorschau (PNG, 600 dpi) | ✓ der Gerätecode bleibt das Auffälligste; Probedruck gegen einen echten 3657-Bogen weiter offen |
+| R29.6_PC-Werkzeuge | `statusseite.py` (und damit `fern.py`) sprechen HTTPS und prüfen **nur** den SHA-256 gegen `zertifikat_sha256` der Einheit in der Anlagendatei (keine CA, kein Hostname); ohne gespeicherten Wert speichert der erste Kontakt ihn und sagt das | lokaler Test: zwei TLS-Testserver (127.0.0.1), Wegwerf-Anlagendatei | ✓ erster Kontakt gespeichert, gleiches Zertifikat angenommen, anderes abgelehnt („does NOT match“) |
+| R29.7_PC-Tests | `test_tls.cpp` (7 Tests: Einrichtungs-WLAN bedient, `/pair` nur exakt, lesen → Weiterleitung, schreiben → 403, Weiterleitungsziel ohne Fremdeingaben – Host mit `/`, `@`, IPv6, nicht numerischer Port, CR/LF in der URI, zu lang –, kleiner Puffer, Fingerabdruck-Format), `test_http_guard` um `https://`-Ursprünge ergänzt. **Gegenproben:** Ursprung nur `http://` → 2 rot; `/pair`-Ausnahme auf jedes POST erweitert → 2 Tests rot; zurückgesetzt grün | `cb.py test` | ✓ 188 Tests, 3871 Prüfungen, 0 Fehler |
+| R29.8_Groesse | beide Images neu gebaut (alte `sdkconfig` zur Seite: `sdkconfig.vor_20261128`, Falle aus dem TLS-Negativtest) | `cb.py bauen alle` | ✓ ohne Warnung im eigenen Code; außen 1 463 872 → 1 480 800 B, innen 1 455 552 → 1 472 496 B (je **+16,6 KB**, geschätzt waren 30–60 KB); 23 % eines Slots. RAM und Aufbauzeit am Gerät (R29.G1/G2) |
+
+**Befund TOWER (Avast):** Der Avast-Webschutz bricht auf dem TOWER **jede** TLS-Verbindung auf, auch zu 127.0.0.1, und
+setzt ein eigenes Zertifikat ein („OU=generated by Avast Antivirus for self-signed certificates“). Folgen: (1) Die
+PC-Werkzeuge lehnen die Einheiten dann zu Recht ab – Ausnahme für die ClearBell-Adressen in Avast eintragen; (2) ein
+Browser auf einem Rechner mit solchem Virenschutz zeigt einen **anderen** Fingerabdruck als das Etikett → in die
+Käuferanleitung (Merkliste A-10).
 
 ### Sammeltermin Teil 4 – Router-Neustart, Entkoppeln, Handy-Bestätigung, Werksreset mit WLAN-Probe (27.11.2026 morgens, TOWER, mit dem Meister; ab 05:47 alle drei auf `e65c8e4`)
 

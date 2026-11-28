@@ -16,6 +16,8 @@ Factory step (once per unit, the only step with a PC - details in tools/werk.py)
     python tools/cb.py werk aussen COM4 [--name AU-1]          firmware + tones + device code, writes the label
     python tools/cb.py etiketten [<number> ...] [--ab N] [--rahmen]  A4 print sheet (PDF) for Avery Zweckform 3657;
                                                                 default all units, from field N; --rahmen = test frames
+    python tools/cb.py fingerabdruck COM4 [--name AU-1]         HTTPS certificate fingerprint (R29) into the factory
+                                                                register / label and the installation file
     python tools/cb.py einrichten IN-1 COM3                     DEV: WiFi/flat from the installation file via USB
 
 Development provisioning (old schema-1 way, keeps working via migration; details in tools/provisionieren.py):
@@ -352,6 +354,12 @@ def main(argv: list[str]) -> int:
 
         name = argv[argv.index("--name") + 1] if "--name" in argv[:-1] else None
         return werk.werk(argv[2], argv[3], name, idf_python(), IDF_PATH, cmd_flashen, cmd_toene)
+    if action == "fingerabdruck" and len(argv) >= 3:
+        sys.path.insert(0, str(Path(__file__).parent))
+        import werk
+
+        name = argv[argv.index("--name") + 1] if "--name" in argv[:-1] else None
+        return werk.fingerabdruck(argv[2], name)
     if action == "etiketten":
         sys.path.insert(0, str(Path(__file__).parent))
         import werk

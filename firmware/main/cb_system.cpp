@@ -20,6 +20,7 @@
 #include "cb_nvs_secure.h"
 #include "cb_provisioning.h"
 #include "cb_status.h"
+#include "cb_tls.h"
 #include "cb_update_sig.h"
 
 namespace {
@@ -187,6 +188,7 @@ void cb_system_json(cb::Json &j) {
   j.kv("mode", cb::mode_name(cb_mode()));
   j.kv("maint_by_event", cb_modes_maintenance_by_event());  // R31: opened from inside - tones, update, pulse only
   cb_nvs_secure_json(j);  // Härtung Stufe B: storage encrypted?, eFuse security version
+  j.kv("tls_fp", cb_tls_fingerprint_short());  // R29: compare with the label (optional for the buyer)
   j.kv("built", CB_BUILD_STAMP);
   j.kv("uptime_s", (unsigned long)(millis() / 1000));
   j.kv("boot", (unsigned long)boot_count);
