@@ -559,11 +559,14 @@ void start_server() {
     sc.httpd.ctrl_port = cfg.ctrl_port + 1;
     sc.servercert = cb_tls_cert_der(&sc.servercert_len);
     sc.prvtkey_pem = cb_tls_key_der(&sc.prvtkey_len);  // DER is fine, the name is historical
+#ifdef CONFIG_ESP_TLS_SERVER_SESSION_TICKETS
     sc.session_tickets = true;  // a browser reconnecting saves the full handshake
+#endif  // without the option the IDF refuses the whole server (ESP_ERR_NOT_SUPPORTED, device test 29.11.2026)
     uint32_t t0 = millis();
-    if (httpd_ssl_start(&tls_server, &sc) != ESP_OK) {
+    esp_err_t err = httpd_ssl_start(&tls_server, &sc);
+    if (err != ESP_OK) {
       tls_server = nullptr;
-      cb_log("status: HTTPS server NOT started - page over HTTP only");
+      cb_log("status: HTTPS server NOT started (%s) - page over HTTP only", esp_err_to_name(err));
     } else {
       cb_log("status: HTTPS server on port 443 (%lu ms)", (unsigned long)(millis() - t0));
     }

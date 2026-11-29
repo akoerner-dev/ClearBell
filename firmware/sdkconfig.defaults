@@ -71,6 +71,9 @@ CONFIG_ESP_HTTPS_SERVER_ENABLE=y
 # Two web servers now (HTTPS 443 + HTTP 80, each 3 clients + listen + control socket = 10) next to the protocol,
 # mDNS/DNS, NTP and the push client: the default 10 sockets would run out.
 CONFIG_LWIP_MAX_SOCKETS=16
+# Session tickets: a browser reconnecting skips the full handshake (P-256 signature on the chip). Without this
+# option httpd_ssl_start refuses session_tickets = true with ESP_ERR_NOT_SUPPORTED (device test 29.11.2026).
+CONFIG_ESP_TLS_SERVER_SESSION_TICKETS=y
 
 # --- Door pulse end must not wait for flash operations (NVS writes, firmware upload): the gptimer interrupt
 #     that switches GPIO47 off runs from IRAM even while the flash cache is disabled (port step 10). ---

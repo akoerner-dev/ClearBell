@@ -16,6 +16,9 @@ Versionen nach SemVer; `version.txt` ist die Quelle. Solange die Portierung läu
 - **Fingerabdruck:** 16 Zeichen klein auf dem Etikett und auf der Statusseite (System) – freiwillig zum Vergleichen.
   Konsole `cert`; `cb.py fingerabdruck <port>` trägt ihn für bestehende Einheiten nach.
 - **PC-Werkzeuge** sprechen HTTPS und prüfen den Fingerabdruck aus der Anlagendatei.
+- **FW-B-38_HTTPS_startet_nicht (29.11.):** Am Gerät lief der HTTPS-Server zuerst nicht, weil die IDF-Option für
+  Session-Tickets fehlte und `httpd_ssl_start` den ganzen Server ablehnte. Option eingeschaltet; Session-Tickets werden
+  nur noch angefordert, wenn die Option da ist, und die Logzeile nennt den Fehlergrund.
 
 ### Sammeltermin Teil 4 (27.11.2026, FW-B-37)
 

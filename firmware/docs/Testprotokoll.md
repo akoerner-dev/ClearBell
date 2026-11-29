@@ -53,12 +53,12 @@ bzw. `COM4`. Nach dem Termin die Ergebnisse in die jeweilige Zeile unten eintrag
 | ~~FW-B-32+33_Entkoppeln~~ | ✓ 27.11. mit dem Meister (Abschnitt „Sammeltermin Teil 4“ unten) | – | – |
 | ~~FW-B-34_Handy_Bestaetigung~~ | ✓ 27.11. mit dem Meister (Abschnitt „Sammeltermin Teil 4“ unten) | – | – |
 | ~~FW-B-34_Abschied_Werksreset~~ | ✓ 27.11. mit dem Meister (Abschnitt „Sammeltermin Teil 4“ unten) | – | – |
-| R29.G1_Zertifikat | alle drei | **nach dem 24-h-Lauf** (ab 29.11. 05:40) flashen; `cert` je Board; `cb.py fingerabdruck COM4 --name AU-1` (ebenso IN-1/COM3, IN-2/COM5); Dauer der Schlüsselerzeugung aus dem Log (`tls: key and certificate made … ms`) | je ein Fingerabdruck, Log „storage encrypted“, Erzeugung < 2 s; zweiter Start: „made earlier“, gleicher Fingerabdruck; Werksreset (IN-2) behält ihn |
+| R29.G1_Zertifikat (Rest) | IN-2 | Werksreset IN-2 behält den Fingerabdruck | alle drei ✓ 29.11. (Abschnitt „R29 Gerätetests“ unten); offen: Werksreset |
 | R29.G2_Browser | IN-2 + Handy (Chrome) | `https://clearbell-<Nr>.local` am Handy: Warnung → „Erweitert“ → „Weiter“; Fingerabdruck im Zertifikat-Fenster des Browsers gegen Statusseite/Etikett; Seite durchklicken (Wartung, Ton, Handy-Test); `http://<IP>/` → Weiterleitung | Warnung einmal je Browser, danach nicht mehr; Fingerabdruck gleich (**nicht** am TOWER prüfen: Avast ersetzt das Zertifikat, siehe Abschnitt R29 unten); Aufbau ≲ 1 s; alles wie unter HTTP |
-| R29.G3_Klartext_gesperrt | AU-1 + TOWER | PC: `POST http://<IP>/settings` mit Anmeldung, `GET http://<IP>/status.json` | POST → 403 „Bitte die Seite mit https:// öffnen“, GET → 302 auf `https://` |
+| ~~R29.G3_Klartext_gesperrt~~ | ✓ 29.11. an AU-1 (Abschnitt „R29 Gerätetests“ unten) | – | – |
 | R29.G4_Einrichtungs-WLAN | IN-2 + Handy | Einrichtung (Taster 2 × 5 s), Handy per QR ins Einrichtungs-WLAN; Captive Portal; `192.168.4.1` in Chrome **ohne** `http://` tippen | Seite über HTTP wie bisher; Erfolgsmeldung mit `https://`-Links und dem Hinweis zur Warnung; notieren, ob Chrome schnell auf HTTP zurückfällt (dann Merkliste A-3 kürzen) |
 | R29.G5_Kopplung | AU-1 + IN-2 | Taster-Wartung AU-1, „Inneneinheiten suchen“, OG neu koppeln (Gerätecode) | Kopplung über `POST http://…/pair` unverändert, „EG ok, OG ok“ |
-| R29.G6_PC-Werkzeuge | IN-1 | `cb.py status IN-1` (nach R29.G1, Fingerabdruck in der Anlagendatei) | Status kommt über HTTPS; mit aktivem Avast-Webschutz: klare Meldung „certificate … does NOT match“ statt stiller Annahme |
+| R29.G6_PC-Werkzeuge (Rest) | AU-1 / IN-2 + TOWER | in Avast Ausnahme für die ClearBell-Adressen eintragen (Meister), dann `cb.py status AU-1` | Ablehnung bei fremdem Zertifikat ✓ 29.11.; offen: Status kommt über HTTPS mit passendem Fingerabdruck |
 
 **Reihenfolge (Meister 10.11.2026):** zuerst diese Handprüfungen; der 72-h-Test läuft ganz zum Schluss mit beiden
 Einheiten im Gehäuse.
@@ -203,6 +203,18 @@ Anwesenheitsnachweis; vom Meister offen gelassen, im Sinne der Bedienbarkeit so 
 | R29.6_PC-Werkzeuge | `statusseite.py` (und damit `fern.py`) sprechen HTTPS und prüfen **nur** den SHA-256 gegen `zertifikat_sha256` der Einheit in der Anlagendatei (keine CA, kein Hostname); ohne gespeicherten Wert speichert der erste Kontakt ihn und sagt das | lokaler Test: zwei TLS-Testserver (127.0.0.1), Wegwerf-Anlagendatei | ✓ erster Kontakt gespeichert, gleiches Zertifikat angenommen, anderes abgelehnt („does NOT match“) |
 | R29.7_PC-Tests | `test_tls.cpp` (7 Tests: Einrichtungs-WLAN bedient, `/pair` nur exakt, lesen → Weiterleitung, schreiben → 403, Weiterleitungsziel ohne Fremdeingaben – Host mit `/`, `@`, IPv6, nicht numerischer Port, CR/LF in der URI, zu lang –, kleiner Puffer, Fingerabdruck-Format), `test_http_guard` um `https://`-Ursprünge ergänzt. **Gegenproben:** Ursprung nur `http://` → 2 rot; `/pair`-Ausnahme auf jedes POST erweitert → 2 Tests rot; zurückgesetzt grün | `cb.py test` | ✓ 188 Tests, 3871 Prüfungen, 0 Fehler |
 | R29.8_Groesse | beide Images neu gebaut (alte `sdkconfig` zur Seite: `sdkconfig.vor_20261128`, Falle aus dem TLS-Negativtest) | `cb.py bauen alle` | ✓ ohne Warnung im eigenen Code; außen 1 463 872 → 1 480 800 B, innen 1 455 552 → 1 472 496 B (je **+16,6 KB**, geschätzt waren 30–60 KB); 23 % eines Slots. RAM und Aufbauzeit am Gerät (R29.G1/G2) |
+
+### R29 Gerätetests (29.11.2026 morgens, TOWER, selbst; Firmware dieses Commits auf AU-1, IN-1, IN-2)
+
+| Zeile | Was | Wie | Ergebnis |
+|---|---|---|---|
+| FW-B-38_HTTPS_startet_nicht | erster Flash AU-1: Zertifikat erzeugt, aber `web`: „HTTPS NOT running“ | Ursache im IDF: `session_tickets = true` ohne `CONFIG_ESP_TLS_SERVER_SESSION_TICKETS` → `httpd_ssl_start` = `ESP_ERR_NOT_SUPPORTED`, der ganze Server fehlt | behoben: Option in `sdkconfig.defaults` (und in den beiden Build-`sdkconfig` gesetzt, Falle „vorhandene sdkconfig“), Tickets im Code nur mit der Option, Logzeile nennt den Fehlernamen |
+| R29.G1_Zertifikat | `cert`, Log, `cb.py fingerabdruck COMx --name …` | Konsole nach dem Flash | ✓ je Einheit ein eigener Fingerabdruck (Werte im Werksregister); AU-1 beim ersten Flash erzeugt, nach dem zweiten „made earlier“, gleich; IN-2 Erzeugung **503 ms**; je „storage encrypted“; HTTPS-Server startet in 4 ms; Werksregister, Etikett und Anlagendatei nachgezogen. IN-1 nach dem Kabeltausch (unten), 504 ms. Danach: AU-1 sieht EG und OG mit bestätigter Sitzung, Port 443 an allen drei offen |
+| R29.G3_Klartext_gesperrt | AU-1 Port 80 aus dem Heimnetz | `curl` | ✓ `GET /status.json` → 302 `https://<IP AU-1>/status.json`, `no-store`; Host `clearbell-x.local:80` → `https://clearbell-x.local/` (Port weg); Host `evil.com/x@y` → eigene Adresse; `POST /settings` → 403 „Bitte die Seite mit https:// öffnen“; `POST /pair` erreicht auf IN-2 den Handler (409, keine Kopplung offen), auf AU-1 405 (dort gibt es `/pair` nicht) |
+| R29.G6_PC-Werkzeuge | `cb.py status AU-1` / `IN-2` | TOWER mit Avast | ✓ Ablehnung: „certificate … does NOT match the stored …“; `openssl` zeigt Aussteller „Avast Web/Mail Shield Self-signed Root“ mit CN `clearbell-<Nr>.local` – Avast stellt ein Zertifikat mit dem Namen der Einheit aus, nur der Fingerabdruck verrät es. Positivfall offen (Avast-Ausnahme) |
+| Befund_IN-1_dunkel | Meister fand IN-1 nach dem Flashversuch dunkel (LED aus = kein Strom oder Firmware läuft nicht, `cb_led.h`), nach dem Umstecken läuft es | Zeitachse aus den Konsolen-Mitschnitten und der Statusseite | IN-1 lief bis zum Flashversuch: AU-1 meldete „EG reachable“ noch um 05:55:59, Flashversuch COM3 ≈ 05:57 („No serial data received“). Nach dem Umstecken Start #106 (vorher #105 seit Dauertest-Beginn), Grund power-on, kein Coredump, Selbsttest ok → **kein Absturz, keine Neustartschleife**. Erklärung: der Reset von esptool hat den Chip in den ROM-Bootloader (Download-Modus) geschickt, die Datenverbindung über die gestörte USB-Seriell-Strecke kam aber nicht zustande, und der Chip blieb dort stehen (LED dunkel, kein WLAN, Startzähler zählt nicht). **Kein Firmware-Befund.** Die USB-Strecke an COM3 bleibt gestört: auch nach dem Umstecken sofort „PermissionError … Gerät funktioniert nicht“ → anderer USB-Anschluss bzw. anderes Kabel |
+| Befund_USB-Strecke | Meister tauscht Kabel samt Hub-Buchse von IN-1 und IN-2 (alle drei am selben Hub) | Ports per MAC zugeordnet | Der Fehler **wandert mit**: IN-1 an COM3 antwortet sofort, jetzt meldet IN-2 an COM5 „Gerät funktioniert nicht“; IN-2 läuft im Netz normal. → Kabel oder Hub-Buchse. Danach IN-2 mit **demselben Kabel** an eine andere Buchse: antwortet sofort an COM5 (Start #75), alle drei lesbar → **die Hub-Buchse ist defekt**, kein Kabel-, Board- oder Firmware-Befund (erklärt auch die Aussetzer an IN-1 am 28.11. und im Dauertest). Buchse nicht mehr benutzen. Der Neustart von IN-2 um ≈ 07:19 (power-on) war ein Umstecken durch den Meister |
+| R29.G_RAM | internes RAM (Heap minus PSRAM) im Leerlauf | `info` | AU-1 vorher ≈ 135 KB frei (Dauertest), mit HTTPS ≈ 110 KB (−25 KB); unkritisch, unter Last (Handshake) bei G2 nachsehen |
 
 **Befund TOWER (Avast):** Der Avast-Webschutz bricht auf dem TOWER **jede** TLS-Verbindung auf, auch zu 127.0.0.1, und
 setzt ein eigenes Zertifikat ein („OU=generated by Avast Antivirus for self-signed certificates“). Folgen: (1) Die
@@ -744,6 +756,28 @@ der Firmware **vor** Phase 0–2 des Sicherheitskatalogs; die neue Firmware wird
 
 **Nicht abgedeckt** (lautlos): Klingelwege und Türbefehl unter Dauerlast. Die laufen vor dem 72-h-Test tagsüber mit,
 z. B. `ring eg` in größerem Abstand bei kleiner Lautstärke. **72-h-Test:** offen – läuft als allerletzter Abschlusstest mit beiden Einheiten im Gehäuse (Meister 10.11.2026).
+
+**24-h-Dauertest, drei Boards, lautlos, Stufe B überall (28.11.2026 05:40 – 29.11.2026 05:36, `tools/dauertest.py
+--stunden 24 --takt 300`).** AU-1, IN-1 (EG), IN-2 (OG), alle drei mit verschlüsseltem Speicher (HB.11), Firmware vom
+27.11. (Stand vor R29, Build 27.11. 07:23), Normalbetrieb mit Modem-Sleep. Zweck: Abnahme des Standes mit
+Sicherheitskatalog und Sammelterminen vor dem Flashen von R29. Rohdaten: `V0.2/05_Inbetriebnahme/Dauertest/dauertest_20261128_0540.csv`.
+
+| # | Prüfung | Erwartung | AU-1 | IN-1 | IN-2 |
+|---|---|---|---|---|---|
+| 11.21 | Abfragen gelesen | alle | 288/288 | **11/288** (ab 06:35 keine Antwort über COM3, siehe unten) | 288/288 |
+| 11.22 | kein Neustart | Startzähler gleich | ✓ Start #115, 55 442 → 141 543 s (≈ 39 h am Stück) | ✓ Start #105 bis 3 053 s lesbar; danach über AU-1 belegt (unten) | ✓ Start #71, 55 468 → 141 607 s |
+| 11.23 | kein Coredump, Selbsttest | no / OK | ✓ | ✓ | ✓ |
+| 11.24 | kein Speicherleck | freier Heap ohne Abwärtstrend | ✓ +12 B, kleinster 8 490 287 | ✓ +4 B (11 Werte) | ✓ ±0 B, kleinster 8 544 271 |
+| 11.25 | kein Paketverlust | Zähler ohne Zuwachs | ✓ alle ohne Zuwachs | ✓ (11 Werte) | ✓ alle ohne Zuwachs (retries stehen seit vor dem Test auf 2) |
+| 11.26 | Verbindung | WLAN-Abbrüche 0, Gegenstelle immer erreichbar | ✓ 0, **EG und OG 288/288** | ✓ 0, 11/11 | ✓ 0, 288/288 |
+| 11.27 | Speicherzustand | wie eingerichtet | encrypted | encrypted | encrypted |
+
+**Ergebnis: bestanden.** IN-1 war über die USB-Konsole ab 06:35 stumm (COM3 öffnet, aber keine Antwort), das Board
+selbst lief durch: AU-1 meldete die Gegenstelle EG bei **allen 288** Abfragen erreichbar mit bestätigter Sitzung, und
+am 29.11. 05:40 antwortete IN-1 im Heimnetz auf Port 80. Das ist der zweite Aussetzer der USB-Verbindung an COM3
+(am 28.11. vor dem Test „PermissionError … Gerät funktioniert nicht“, behoben durch Umstecken). Verdacht: USB-Kabel,
+Hub-Anschluss oder die USB-Seriell-Konsole des Boards; kein Firmware-Befund, da AU-1 und IN-2 mit derselben Firmware
+durchgehend lesbar waren. Beim Flashen von R29 beobachten (FW-B-24 an IN-2 war ähnlich).
 
 ## Schritt 10c – Handys über die Webseite der Inneneinheit (06.11.2026)
 
