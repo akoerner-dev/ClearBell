@@ -844,7 +844,8 @@ Status after revision 2:
 * **The door opener driver sits in the outdoor unit.** Whoever opens the housing opens the door — no firmware changes
   that. In door-intercom practice it is therefore common to put the switching stage inside the secured area. For V0.2
   the hardware is fixed; what works is the **mounting**: a housing that cannot be opened from outside, and supply lines
-  that cannot be reached from outside. Moving the driver inside is earmarked for V0.3.
+  that cannot be reached from outside. Moving the driver inside had been earmarked for
+  V0.3; decided on 22 Dec 2026: it stays in the outdoor unit there as well, protected by the mounting.
 * **Tamper indication only on power interruption.** The outdoor unit reports every restart with its cause by push; the
   indoor units report its outage through the heartbeat. Opening it without interrupting power goes unnoticed — the
   board has no housing switch.
@@ -1230,7 +1231,7 @@ defects that would make V0.2 unusable or unsafe — the findings of the review b
 |---|---|
 | On-device speech recognition | Espressif's recognition models support no German; recognition runs externally |
 | Intercom | the hardware keeps the option open (microphone, PSRAM, WLAN); target state half duplex |
-| Door opener driver inside the secured area | requires hardware — earmarked for V0.3 |
+| Door opener driver inside the secured area | requires hardware — decided on 22 Dec 2026: stays in the outdoor unit in V0.3 as well, protected by the mounting |
 | Remote opening on iOS, a dedicated app | only needed with a possible sale |
 | Camera, battery operation, cloud connection | explicitly outside the target picture |
 | Shield / guard ring | only if touch drift appears in the field; GPIO6/14 stay free for it |

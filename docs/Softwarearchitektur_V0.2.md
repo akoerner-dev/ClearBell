@@ -853,8 +853,8 @@ nach Revision 2:
 * **Die Türöffner-Ansteuerung sitzt in der Außeneinheit.** Wer das Gehäuse öffnet, öffnet die Tür — daran ändert
   keine Firmware etwas. In der Türsprechtechnik ist es deshalb verbreitet, die Schaltstufe in den gesicherten Bereich
   zu legen. Für V0.2 ist die Hardware fest; wirksam ist die **Montage**: ein Gehäuse, das sich von außen nicht öffnen
-  lässt, und Zuleitungen, die von außen nicht erreichbar sind. Eine Verlagerung der Ansteuerung nach innen ist für
-  V0.3 vorgemerkt.
+  lässt, und Zuleitungen, die von außen nicht erreichbar sind. Eine Verlagerung der Ansteuerung nach innen war für
+  V0.3 vorgemerkt; entschieden am 22.12.2026: Sie bleibt auch dort in der Außeneinheit, der Schutz kommt aus der Montage.
 * **Manipulationsanzeige nur bei Stromunterbrechung.** Die Außeneinheit meldet jeden Neustart samt Ursache per Push,
   die Inneneinheiten melden ihren Ausfall über den Herzschlag. Ein Öffnen ohne Stromunterbrechung bleibt unbemerkt —
   die Platine hat keinen Gehäusekontakt.
@@ -1245,7 +1245,7 @@ die V0.2 unbrauchbar oder unsicher machen — die Befunde des Reviews gehören d
 |---|---|
 | Spracherkennung auf dem Gerät | Espressifs Erkennungsmodelle beherrschen kein Deutsch; die Erkennung läuft extern |
 | Gegensprechen | die Hardware hält die Option offen (Mikrofon, PSRAM, WLAN); Zielzustand Wechselsprechen |
-| Türöffner-Ansteuerung im gesicherten Bereich | verlangt Hardware — für V0.3 vorgemerkt |
+| Türöffner-Ansteuerung im gesicherten Bereich | verlangt Hardware — entschieden am 22.12.2026: bleibt auch in V0.3 in der Außeneinheit, Schutz über die Montage |
 | Fern-Öffnen unter iOS, eigene App | erst mit einem möglichen Verkauf nötig |
 | Kamera, Batteriebetrieb, Cloud-Anbindung | ausdrücklich außerhalb des Zielbilds |
 | Shield / Guard-Ring | nur falls Touch-Drift im Feld auftritt; GPIO6/14 bleiben dafür frei |

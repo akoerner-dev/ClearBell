@@ -10,13 +10,26 @@ firmware. The project documents not only *what* was built, but the **reasoning b
 **Current generation: V0.2** — a redesign around the ESP32-S3. Both boards are routed, fabricated and assembled by
 PCBWay, and brought up. The first generation runs in the house and is kept in the [archive](archiv/V0.1/).
 
+> ### 🚧 In progress: V0.3 — from 4 layers to 2
+> Both boards are meant to get by with **2 copper layers instead of 4**: as few layers as possible, more only for a good
+> reason. A first draft exists; its tracks were routed automatically by a program of my own. It has not been fabricated
+> and is not meant for building.
+>
+> 👉 [**V0.3 draft: layout, comparison with V0.2 and open items**](hardware/V0.3_Entwurf/README.en.md)
+
 | Outdoor unit V0.2 | Indoor unit V0.2 |
 |---|---|
 | ![Outdoor unit V0.2 – KiCad 3D view](docs/img/v0.2_aussen_3d.png) | ![Indoor unit V0.2 – KiCad 3D view](docs/img/v0.2_innen_3d.png) |
 | 110 × 60 mm, 4 layers, 12 V DC | 98 × 60 mm, 4 layers, USB-C |
 
+| Outdoor unit V0.3 (draft) | Indoor unit V0.3 (draft) |
+|---|---|
+| ![Outdoor unit V0.3 – draft on 2 layers](docs/img/v0.3_aussen_3d.png) | ![Indoor unit V0.3 – draft on 2 layers](docs/img/v0.3_innen_3d.png) |
+| 110 × 60 mm, **2 layers**, 12 V DC | 98 × 60 mm, **2 layers**, USB-C |
+
 > Most documents in this repository are written in German. English versions exist for this page, the
-> [software architecture](docs/Softwarearchitektur_V0.2.en.md) and the [PCBWay review](docs/pcbway-review/README.en.md).
+> [V0.3 draft](hardware/V0.3_Entwurf/README.en.md), the [software architecture](docs/Softwarearchitektur_V0.2.en.md) and
+> the [PCBWay review](docs/pcbway-review/README.en.md).
 
 ---
 
@@ -49,12 +62,12 @@ door run as acknowledged, replay-protected transactions over Wi-Fi/UDP.
   that runs directly from 3.3 V: no second voltage domain, no level shifters.
 - **No more SD card.** Ringtones are meant to live in flash and be replaced via the status page — one connector and
   one mechanical failure path fewer.
-- **4 layers instead of 2.** Both inner layers are ground; every signal layer has its reference plane directly
+- **4 layers instead of 2** (V0.3 is meant to [go back to 2](hardware/V0.3_Entwurf/README.en.md)). Both inner layers are ground; every signal layer has its reference plane directly
   underneath. Reason: at 1.6 mm the thick core inevitably sits between the inner layers, so a dedicated power layer
   would add hardly any plane capacitance. Known deviation (indoor unit): a 3.3 V trace runs on In2 and splits the
   ground plane there. USB D+/D−, I2S_BCLK, I2S_WS and LED_RED on the bottom side cross this slot, so their return
-  current has to detour. Functionally harmless at USB Full Speed, but avoidable from an EMC point of view. Fix in
-  V0.3: move the trace to an outer layer and close In2 again.
+  current has to detour. Functionally harmless at USB Full Speed, but avoidable from an EMC point of view. V0.3 has no
+  inner layers and therefore no such slot; there, the ground plane under fast signals may be interrupted by 1.6 mm at most.
 - **Vias next to the pads, not in them.** A via in a pad wicks solder away during reflow. DRC does not check this —
   hence custom check scripts over all vias and pads.
 - **Touch without shield/guard.** The bronze electrodes stay freely accessible. An adaptive baseline in the firmware
@@ -71,13 +84,14 @@ rejected, see [`docs/Funkvalidierung_ESPNOW.md`](docs/Funkvalidierung_ESPNOW.md)
 
 ```
 clearbell/
-├── hardware/                  V0.2, KiCad 10
+├── hardware/                  KiCad 10; V0.2 fabricated, V0.3 draft
 │   ├── Ausseneinheit/         outdoor unit: schematic, PCB, Schaltplan.pdf
 │   │   └── fertigung/         manufacturing: Gerber ZIP, BOM, pick-and-place data
-│   └── Inneneinheit/          indoor unit: same
+│   ├── Inneneinheit/          indoor unit: same
+│   └── V0.3_Entwurf/          V0.3 on 2 layers: layout, status, open items (DE/EN)
 ├── firmware/                  V0.2 firmware (ESP-IDF), tools, test log
 ├── docs/
-│   ├── img/                   3D views V0.2
+│   ├── img/                   3D views V0.2 and V0.3, copper images V0.3
 │   ├── pcbway-review/         review of the PCBWay boards with photos (DE/EN)
 │   ├── Softwarearchitektur_V0.2.md      firmware architecture, runtime, security
 │   ├── Softwarearchitektur_V0.2.en.md   the same in English
@@ -88,6 +102,8 @@ clearbell/
 ---
 
 ## Manufacturing
+
+These figures describe the fabricated generation, V0.2:
 
 | | |
 |---|---|
@@ -146,12 +162,17 @@ are deliberately left open.
 
 ## Status
 
+- **V0.3 (draft, 23 Dec 2026):** both boards are routed automatically on 2 layers, with no open connection and no
+  errors in KiCad's checks. The outdoor layout is the basis for further work, the indoor one a first trial result.
+  [Several items are still open](hardware/V0.3_Entwurf/README.en.md#open-before-any-fabrication) before anything can be fabricated.
 - **V0.2:** boards delivered by PCBWay on 24 Oct 2026, PCBs and assembly without defects
   ([review](docs/pcbway-review/README.en.md)). Bring-up of both units passed (power, USB/flash, audio, microphone,
   touch, door output, Wi-Fi). The new [firmware](firmware/README.md) is ported and was signed off on 12 Nov 2026; all
   three boards (one outdoor, two indoor units) ran for 24 hours without a reset and without a failed ring. Hardening
   is currently in progress (encrypted key storage, security tests). Still open: a test with the real door opener and
-  a radio test at the mounting location, once the enclosures are built.
+  a radio test at the mounting location, once the enclosures are built. Two weaknesses of the 5 V supply measured during
+  bring-up (B-18, B-19) are described on the [V0.3 page](hardware/V0.3_Entwurf/README.en.md#open-before-any-fabrication);
+  anyone building V0.2 should know them.
 - **V0.1:** runs in the house; Wi-Fi/UDP transport passed its endurance test without packet loss.
 
 ---

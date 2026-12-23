@@ -13,10 +13,22 @@ Das Projekt dokumentiert nicht nur *was* gebaut wurde, sondern die
 verlegt, bei PCBWay gefertigt und bestückt und in Betrieb genommen. Die erste Generation läuft
 im Haus und liegt im [Archiv](archiv/V0.1/).
 
+> ### 🚧 In Arbeit: V0.3 — von 4 auf 2 Lagen
+> Beide Platinen sollen künftig mit **2 statt 4 Kupferlagen** auskommen: so wenige Lagen wie möglich, mehr nur mit
+> gutem Grund. Der erste Entwurf ist da, die Leiterbahnen hat ein eigenes Programm automatisch verlegt. Er ist noch
+> nicht gefertigt und nicht zum Nachbauen gedacht.
+>
+> 👉 [**Entwurf V0.3: Layout, Vergleich mit V0.2 und offene Punkte**](hardware/V0.3_Entwurf/README.md)
+
 | Außeneinheit V0.2 | Inneneinheit V0.2 |
 |---|---|
 | ![Außeneinheit V0.2 – KiCad-3D-Ansicht](docs/img/v0.2_aussen_3d.png) | ![Inneneinheit V0.2 – KiCad-3D-Ansicht](docs/img/v0.2_innen_3d.png) |
 | 110 × 60 mm, 4 Lagen, 12 V DC | 98 × 60 mm, 4 Lagen, USB-C |
+
+| Außeneinheit V0.3 (Entwurf) | Inneneinheit V0.3 (Entwurf) |
+|---|---|
+| ![Außeneinheit V0.3 – Entwurf auf 2 Lagen](docs/img/v0.3_aussen_3d.png) | ![Inneneinheit V0.3 – Entwurf auf 2 Lagen](docs/img/v0.3_innen_3d.png) |
+| 110 × 60 mm, **2 Lagen**, 12 V DC | 98 × 60 mm, **2 Lagen**, USB-C |
 
 ---
 
@@ -51,13 +63,14 @@ gegen Replay abgesicherte Transaktionen über WLAN/UDP.
   Spannungsbereich, keine Pegelwandler.
 - **Keine SD-Karte mehr.** Die Klingeltöne sollen im Flash liegen und über die
   Statusseite getauscht werden — ein Steckverbinder und ein mechanischer Fehlerpfad weniger.
-- **4 Lagen statt 2.** Beide Innenlagen sind Masse; jede Signallage hat ihre Bezugsfläche direkt
+- **4 Lagen statt 2** (V0.3 soll [wieder mit 2 auskommen](hardware/V0.3_Entwurf/README.md)). Beide Innenlagen sind Masse; jede Signallage hat ihre Bezugsfläche direkt
   darunter. Grund: Bei 1,6 mm liegt der dicke Kern zwangsläufig zwischen den Innenlagen, eine
   eigene Versorgungslage brächte dort kaum Flächenkapazität. Bekannte Abweichung (Inneneinheit):
   Eine 3,3-V-Leitung verläuft auf In2 und unterbricht dort die Massefläche.
   USB D+/D−, I2S_BCLK, I2S_WS und LED_RED auf der Unterseite kreuzen diesen Schlitz; ihr Rückstrom
   muss ausweichen. Funktional unkritisch bei USB Full Speed, aus EMV-Sicht aber vermeidbar.
-  Behebung in V0.3: Leitung auf eine Außenlage verlegen, In2 wieder geschlossen.
+  In V0.3 entfallen die Innenlagen und damit dieser Schlitz; dort darf die Massefläche unter schnellen
+  Signalen höchstens 1,6 mm unterbrochen sein.
 - **Vias neben den Pads, nicht darin.** Ein Via im Pad zieht beim Reflow Lot ab. Der DRC
   prüft das nicht — deshalb eigene Prüfskripte über alle Vias und Pads.
 - **Touch ohne Shield/Guard.** Die Bronze-Elektroden bleiben frei zugänglich. Gegen Drift
@@ -76,13 +89,14 @@ Montageorten gemessen und verworfen, siehe
 
 ```
 clearbell/
-├── hardware/                  V0.2, KiCad 10
+├── hardware/                  KiCad 10; V0.2 gefertigt, V0.3 im Entwurf
 │   ├── Ausseneinheit/         Schaltplan, Platine, Schaltplan.pdf
 │   │   └── fertigung/         Gerber-ZIP, Stückliste, Bestückungsdaten
-│   └── Inneneinheit/          dito
+│   ├── Inneneinheit/          dito
+│   └── V0.3_Entwurf/          V0.3 auf 2 Lagen: Layout, Stand, offene Punkte (DE/EN)
 ├── firmware/                  V0.2-Firmware (ESP-IDF), Werkzeuge, Testprotokoll
 ├── docs/
-│   ├── img/                   3D-Ansichten V0.2
+│   ├── img/                   3D-Ansichten V0.2 und V0.3, Kupferbilder V0.3
 │   ├── pcbway-review/         Bewertung der PCBWay-Platinen mit Fotos (DE/EN)
 │   ├── Softwarearchitektur_V0.2.md      Firmware-Architektur, Laufzeit, Sicherheit
 │   ├── Softwarearchitektur_V0.2.en.md   dasselbe auf Englisch
@@ -93,6 +107,8 @@ clearbell/
 ---
 
 ## Fertigung
+
+Angaben zur gefertigten Generation V0.2:
 
 | | |
 |---|---|
@@ -152,12 +168,17 @@ fünf Verhaltensfragen, die bewusst noch offen sind.
 
 ## Stand
 
+- **V0.3 (Entwurf, 23.12.2026):** Beide Platinen sind automatisch auf 2 Lagen verlegt, ohne offene Verbindung und
+  ohne Fehler in der KiCad-Prüfung. Außen ist das Layout die Grundlage für die weitere Arbeit, innen ein erstes Versuchsergebnis.
+  Vor einer Fertigung sind noch [mehrere Punkte offen](hardware/V0.3_Entwurf/README.md#was-vor-einer-fertigung-noch-offen-ist).
 - **V0.2:** Platinen am 24.10.2026 von PCBWay geliefert, Leiterplatten und Bestückung ohne Mangel
   ([Bewertung](docs/pcbway-review/README.md)). Inbetriebnahme beider Einheiten bestanden (Versorgung, USB/Flash,
   Audio, Mikrofon, Touch, Türausgang, WLAN). Die neue [Firmware](firmware/README.md) ist portiert und am
   12.11.2026 abgenommen; alle drei Boards (eine Außen-, zwei Inneneinheiten) liefen 24 Stunden ohne Neustart
   und ohne fehlgeschlagenes Klingeln. Derzeit läuft die Härtung (verschlüsselter Schlüsselspeicher, Sicherheitstests).
   Noch offen: Test mit dem echten Türöffner und Funktest am Montageort, sobald die Gehäuse gebaut sind.
+  Zwei bei der Inbetriebnahme gemessene Schwächen der 5-V-Versorgung (B-18, B-19) stehen auf der
+  [V0.3-Seite](hardware/V0.3_Entwurf/README.md#was-vor-einer-fertigung-noch-offen-ist); wer V0.2 nachbaut, sollte sie kennen.
 - **V0.1:** läuft im Haus; WLAN/UDP-Transport im Dauertest ohne Paketverlust.
 
 ---
