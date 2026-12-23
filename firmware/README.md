@@ -23,21 +23,22 @@ Belege stehen im [Testprotokoll](docs/Testprotokoll.md).
 
 | Schritt | Inhalt | Stand |
 |---|---|---|
-| 1 Gerüst | IDF-Projekt, Versionen, Partitionen, Watchdog, Coredump, PC-Tests | ✓ bis auf Handmessung Türöffner-Pin beim Einschalten; Signaturprüfung für Updates seit 10d im Image |
-| 2 Grundstellung | Türöffner-Pin, Verstärker stumm, Betriebsmodi, Provisionierung | ✓ bis auf Handprüfung Boot-Taster/LED |
-| 3 Netz | WLAN, Protokoll v2, Sitzungen, Herzschlag | ✓ (Dauertest erst in Schritt 11) |
-| 4 Türbefehl | Challenge–Response, Ratenbegrenzung | ✓ (Auslöser vorerst Konsole `door`; GPIO47 schaltet erst mit Schritt 7) |
-| 5 Audio | LittleFS, WAV, Audio-Task, Rangfolge, Lautstärkegrenze 40 % | ✓ (per eigenem Mikrofon geprüft; Ohrtest und Taster offen) |
-| 6 Touch | Baseline, Schwellen, Plausibilität außen, Scharfschaltfenster innen | ✓ ohne Finger (`touch-sim`); echte Berührung in der Sammelliste; Schwellen Entwurf bis zur Montage |
-| 7 Türöffner | Tür-Task, Puls, Sperrzeit | ✓ per Rücklesen des Pins; LED-Last und echter Öffner in der Sammelliste |
-| 8 Diagnose | Statusseite mit Gerätepasswort, Protokoll der Türöffnungen, LED-PWM, Ton-Upload in der Wartung | ✓ per Skript und Konsole; Browser-Anmeldung und LED-Abgleich in der Sammelliste |
-| 9 Fern-Öffnen | Push über ntfy.sh mit TLS-Prüfung und Knopf „Tür öffnen“, geheimes Topic-Paar je Handy, Einmal-Token; beide Wohnungen; Ausfallmeldung der Inneneinheiten (R27) | ✓ mit echtem Handy (EG) und PC als Handy (EG, OG); iOS offen |
+| 1 Gerüst | IDF-Projekt, Versionen, Partitionen, Watchdog, Coredump, PC-Tests | ✓ inkl. Türöffner-Pin beim Einschalten; Signaturprüfung für Updates seit 10d im Image |
+| 2 Grundstellung | Türöffner-Pin, Verstärker stumm, Betriebsmodi, Provisionierung | ✓ inkl. Boot-Taster und LED von Hand |
+| 3 Netz | WLAN, Protokoll v2, Sitzungen, Herzschlag | ✓ (Dauertests in Schritt 11) |
+| 4 Türbefehl | Challenge–Response, Ratenbegrenzung | ✓ (Auslösen per Touch und Öffner: Schritte 6 und 7) |
+| 5 Audio | LittleFS, WAV, Audio-Task, Rangfolge, Lautstärkegrenze 40 % | ✓ inkl. Ohrtest und Taster; Lautstärke und Klirren im Gehäuse offen |
+| 6 Touch | Baseline, Schwellen, Plausibilität außen, Scharfschaltfenster innen | ✓ inkl. echter Berührung; endgültige Schwellen erst am montierten Gerät |
+| 7 Türöffner | Tür-Task, Puls, Sperrzeit | ✓ mit LED-Last und echtem Öffner (effeff 118W) |
+| 8 Diagnose | Statusseite mit Gerätepasswort, Protokoll der Türöffnungen, LED-PWM, Ton-Upload in der Wartung | ✓ inkl. Browser-Anmeldung an PC und Handy; LED-Abgleich offen, bis die Front da ist |
+| 9 Fern-Öffnen | Push über ntfy.sh mit TLS-Prüfung und Knopf „Tür öffnen“, geheimes Topic-Paar je Handy, Einmal-Token; beide Wohnungen; Ausfallmeldung der Inneneinheiten (R27) | ✓ mit echtem Handy (EG und OG); iOS offen |
 | 10 Updates | Upload in der Wartung, Image-Prüfung, Rollback nach Probezeit | ✓ inkl. Rückfall nach Absturz |
-| 10d Signierte Updates | nur signierte Dateien (2 Herstellerschlüssel, optional eigener Schlüssel des Besitzers), Versionsschutz (R26) | ✓ alle Fälle auf beiden Boards; Bedienung im Browser in der Sammelliste |
-| 10a Inbetriebnahme | Werk ↔ Käufer, Einrichtungs-WLAN mit Captive Portal, Werksreset per Taster ([Produktreife](docs/Produktreife.md)) | ✓ übers Heimnetz und per Scan; Handy/QR in der Sammelliste |
+| 10d Signierte Updates | nur signierte Dateien (2 Herstellerschlüssel, optional eigener Schlüssel des Besitzers), Versionsschutz (R26) | ✓ alle Fälle auf beiden Boards, auch im Browser bedient |
+| 10a Inbetriebnahme | Werk ↔ Käufer, Einrichtungs-WLAN mit Captive Portal, Werksreset per Taster ([Produktreife](docs/Produktreife.md)) | ✓ übers Heimnetz, per Scan und mit dem Handy; Probedruck des Etiketts offen |
 | 10b Kopplung | per Gerätecode der Inneneinheit, eindeutige Namen, Wartung außen von innen, Pulslänge einstellbar | ✓ |
-| 10c Handys | über die Webseite der eigenen Inneneinheit (EG und OG, je bis 4): ein ntfy-Link, Test, Entfernen (R27) | ✓ echtes Handy an IN-1, PC als Handy an IN-1 und IN-2 |
-| 11 Abnahme | 7 h, dann 72 h Dauertest (`tools/dauertest.py`) | 7 h lautlos ✓ (08.11.2026), 72 h offen |
+| 10c Handys | über die Webseite der eigenen Inneneinheit (EG und OG, je bis 4): ein ntfy-Link, Test, Entfernen (R27) | ✓ echtes Handy an IN-1 und IN-2 |
+| R29 HTTPS | Statusseite über HTTPS mit eigenem Zertifikat je Einheit; HTTP aus dem Heimnetz leitet um oder sperrt | ✓ läuft auf allen drei Boards; Prüfungen mit Handy, Einrichtungs-WLAN und Kopplung offen (Sammelliste R29.G…) |
+| 11 Abnahme | 7 h, dann 72 h Dauertest (`tools/dauertest.py`) | 7 h lautlos ✓ (08.11.2026), 24 h lautlos mit drei Boards ✓ (15.11. und 29.11.2026), 72 h offen (zuletzt, im Gehäuse) |
 
 ## 3 Schnellstart
 

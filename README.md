@@ -176,7 +176,8 @@ fünf Verhaltensfragen, die bewusst noch offen sind.
   Audio, Mikrofon, Touch, Türausgang, WLAN). Die neue [Firmware](firmware/README.md) ist portiert und am
   12.11.2026 abgenommen; alle drei Boards (eine Außen-, zwei Inneneinheiten) liefen 24 Stunden ohne Neustart
   und ohne fehlgeschlagenes Klingeln. Derzeit läuft die Härtung (verschlüsselter Schlüsselspeicher, Sicherheitstests).
-  Noch offen: Test mit dem echten Türöffner und Funktest am Montageort, sobald die Gehäuse gebaut sind.
+  Der Test mit dem echten Türöffner ist bestanden, die Statusseite läuft auf allen drei Boards über HTTPS. Noch offen:
+  Prüfung der HTTPS-Seite am Handy sowie Funktest und 72-h-Dauertest am Montageort, sobald die Gehäuse gebaut sind.
   Zwei bei der Inbetriebnahme gemessene Schwächen der 5-V-Versorgung (B-18, B-19) stehen auf der
   [V0.3-Seite](hardware/V0.3_Entwurf/README.md#was-vor-einer-fertigung-noch-offen-ist); wer V0.2 nachbaut, sollte sie kennen.
 - **V0.1:** läuft im Haus; WLAN/UDP-Transport im Dauertest ohne Paketverlust.

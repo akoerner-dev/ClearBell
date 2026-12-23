@@ -1092,7 +1092,7 @@ Netz: Gastnetz des Heim-Routers (Name absichtlich nicht im öffentlichen Repo), 
 | 2.5 | `factory-reset JA` im Normalbetrieb | abgelehnt | ✓ | |
 | 2.6 | `factory-reset` im Einrichtungsmodus | erst Rückfrage, mit `JA` gelöscht, Neustart als „not provisioned“ | ✓ | |
 | 2.7 | **Handprüfung:** Boot-Taster 5 s halten | Wartung, LED grün blinkend; nochmals 5 s → Einrichtung, rot/grün im Wechsel; kurzer Druck → Normalbetrieb | ✓ 08.11.2026: erstes Halten vor Mitschnitt-Start (Meister), Log setup (AP `ClearBell-f41138` an) → normal (AP aus), WLAN ohne Abbruch | ✓ 08.11.2026: Log maintenance → setup (AP `ClearBell-f3ac94` an) → normal (AP aus), WLAN ohne Abbruch; LED wie erwartet (Meister) |
-| 2.8 | **Handprüfung:** kurzer Druck im Normalbetrieb | Log „volume step“ | ⏳ | ⏳ |
+| 2.8 | **Handprüfung:** kurzer Druck im Normalbetrieb | Lautstärke eine Stufe weiter | ✓ durch 5.11 belegt (10.11.2026) | ✓ durch 5.11 belegt (10.11.2026) |
 | 2.9 | **Handprüfung:** LED im Normalbetrieb | IN-1 grün (Außeneinheit erreichbar); AU-1 **rot**, weil die OG-Einheit fehlt; bernstein 2 s nach `ring eg` | ✓ 08.11.2026 (Meister): rot, 2 × bernstein nach `ring eg` (Quittung 66/117 ms) | ✓ grün, bernstein |
 
 ## Schritt 1 – Gerüst (06.11.2026)

@@ -96,6 +96,7 @@ Terms: *ground* is the common reference of all signals, usually a large copper a
 | I2S data line | `I2S_DOUT` is not on the list of fast signals yet. Along the track, the ground plane on the opposite side is interrupted by 2.1 mm (outdoor) and 4.1 mm (indoor); the nearest ground via at the layer change is 5.4 mm and 4.0 mm away. |
 | Areas without ground plane | On the top side, the ground plane is missing in three places outdoors (122, 18 and 10 mm²) and in one indoors (roughly 15 mm²). |
 | Input capacitor, indoor | As in V0.2, C_IN1 sits at the wrong end of the voltage regulator, 2.9 mm from its supply pin; right next to it is recommended. |
+| **B-29 Regulator ground, indoor** | On the top side, the regulator's ground pin, C_IN1 and C_OUT1 sit on three separate ground areas, joined only through vias and the bottom side. In V0.2 they shared one area. This can mean more interference and heat; the connection should run directly on the top side. |
 | **B-28 Thermal reliefs** | Change the ground connection of small parts so that both ends heat up evenly during soldering; affects CinX1, CoutX1 and Cvcc1 (outdoor). |
 | Microphone capacitor, outdoor | C_MIC1 sits further away from the microphone than recommended. |
 | **B-20 Mounting holes, outdoor** | As in V0.2, there are two 5 mm holes. Position, size and number still have to match the housing. |

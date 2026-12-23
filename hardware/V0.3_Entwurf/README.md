@@ -97,6 +97,7 @@ und Unterseite. *VBUS* ist die 5-V-Leitung von USB, *I2S* die digitale Tonverbin
 | I2S-Datenleitung | `I2S_DOUT` steht noch nicht auf der Liste der schnellen Signale. Die Massefläche auf der Gegenseite ist entlang der Bahn außen auf 2,1 mm und innen auf 4,1 mm unterbrochen; das nächste Masse-Via am Lagenwechsel liegt 5,4 mm bzw. 4,0 mm entfernt. |
 | Bereiche ohne Massefläche | Auf der Oberseite fehlt die Massefläche außen an drei Stellen (122, 18 und 10 mm²) und innen an einer (grob 15 mm²). |
 | Eingangskondensator innen | C_IN1 sitzt wie in V0.2 am falschen Ende des Spannungsreglers, 2,9 mm vom Versorgungspin; empfohlen ist direkt daneben. |
+| **B-29_Reglermasse_innen** | Der Massepin des Spannungsreglers, C_IN1 und C_OUT1 liegen auf der Oberseite auf drei getrennten Masseflächen und sind nur über Vias und die Unterseite verbunden. In V0.2 lagen sie auf einer Fläche. Das kann mehr Störungen und Wärme bedeuten; die Verbindung soll direkt auf der Oberseite laufen. |
 | **B-28_Waermefallen** | Masseanbindung kleiner Bauteile so ändern, dass sie beim Löten gleichmäßig warm werden; betrifft außen CinX1, CoutX1 und Cvcc1. |
 | Mikrofon-Kondensator außen | C_MIC1 sitzt weiter vom Mikrofon entfernt als empfohlen. |
 | **B-20_Befestigung_aussen** | Es gibt wie in V0.2 zwei 5-mm-Löcher. Lage, Größe und Anzahl müssen noch zum Gehäuse passen. |

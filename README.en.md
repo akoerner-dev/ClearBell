@@ -169,9 +169,11 @@ are deliberately left open.
   ([review](docs/pcbway-review/README.en.md)). Bring-up of both units passed (power, USB/flash, audio, microphone,
   touch, door output, Wi-Fi). The new [firmware](firmware/README.md) is ported and was signed off on 12 Nov 2026; all
   three boards (one outdoor, two indoor units) ran for 24 hours without a reset and without a failed ring. Hardening
-  is currently in progress (encrypted key storage, security tests). Still open: a test with the real door opener and
-  a radio test at the mounting location, once the enclosures are built. Two weaknesses of the 5 V supply measured during
-  bring-up (B-18, B-19) are described on the [V0.3 page](hardware/V0.3_Entwurf/README.en.md#open-before-any-fabrication);
+  is currently in progress (encrypted key storage, security tests). The test with the real door opener passed, and the
+  status page runs over HTTPS on all three boards. Still open: checking the HTTPS page on a phone, plus a radio test and
+  the 72-hour endurance test at the mounting location, once the enclosures are built. Two
+  weaknesses of the 5 V supply measured during bring-up (B-18, B-19) are described on the
+  [V0.3 page](hardware/V0.3_Entwurf/README.en.md#open-before-any-fabrication);
   anyone building V0.2 should know them.
 - **V0.1:** runs in the house; Wi-Fi/UDP transport passed its endurance test without packet loss.
 
